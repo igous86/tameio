@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#d5dbe0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16191c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ΕΟΠΥΥ">
+<title>Πληρωμές ΕΟΠΥΥ</title>
+<meta name="claude:search" content="Ιδιωτική εφαρμογή κινητού για τη μηνιαία πληρωμή του ΕΟΠΥΥ σε φυσικοθεραπευτήριο. Καταγράφεις την πληρωμή, το πλήθος παραπεμπτικών (τρεις μήνες πριν) και τα έξοδα του μήνα με αριθμητικό πληκτρολόγιο και κουμπιά κατηγοριών, και βλέπεις πόσα πρέπει να συμπληρώσεις, μπάρα κάλυψης, ποσό ανά παραπεμπτικό και ετήσιο αρχείο με εξαγωγή CSV. Τα δεδομένα μένουν στη συσκευή.">
+<style>
+:root{--bg:#d5dbe0;--card:#fff;--ink:#0d0f11;--mut:#56616b;--line:#c3cad0;--key:#eef1f3;--red:#e8251a;--grn:#0a7f50;--sh:0 1px 2px rgba(0,0,0,.08)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16191c;--card:#22272c;--ink:#eef1f3;--mut:#9aa5ad;--line:#343b42;--key:#2c3238;--red:#ff4a3d;--grn:#35c785;--sh:none;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16191c;--card:#22272c;--ink:#eef1f3;--mut:#9aa5ad;--line:#343b42;--key:#2c3238;--red:#ff4a3d;--grn:#35c785;--sh:none;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1{font-size:32px;line-height:1.05;margin:8px 0 16px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 10px;font-weight:650}
+h3{font-size:20px;margin:0 0 14px}
+p{margin:0 0 10px}
+.pos{color:var(--grn)}.neg{color:var(--red)}
+.view{display:none;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:720px;margin:0 auto}
+.view.on{display:block}
+
+/* ---------- Καταγραφή ---------- */
+#v-add.on{display:flex;flex-direction:column;height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom));gap:9px}
+.hero{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--sh)}
+.hh{font-size:17px;font-weight:700;line-height:1.2}
+.hv{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.hs{font-size:13px;color:var(--mut);min-height:1.2em;line-height:1.3}
+.cov{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--key);margin:8px 0 4px}
+.cov u{display:block;height:100%}
+.cov .e{background:var(--grn)}.cov .s{background:var(--red)}
+.cleg{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
+.cleg b{color:var(--ink);font-weight:600}
+.cleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;vertical-align:0}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.figs span{display:block;font-size:12px;color:var(--mut);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figs b{font-size:15px;white-space:nowrap}
+.amt{font-size:46px;font-weight:700;line-height:1;text-align:center;padding:2px 0 0;letter-spacing:-.02em;color:var(--red);white-space:nowrap}
+.amt small{font-size:26px;font-weight:600}
+.meta{display:flex;gap:8px}
+.pill{flex:none;height:40px;padding:0 14px;border-radius:20px;background:var(--card);font-weight:600;font-size:15px;box-shadow:var(--sh)}
+.meta input{flex:1;height:40px;border:0;border-radius:20px;background:var(--card);padding:0 14px;font-size:16px;box-shadow:var(--sh)}
+.cats{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:7px;padding:2px}
+.cat{min-height:46px;border-radius:12px;background:var(--card);display:flex;align-items:center;gap:6px;padding:5px 8px;text-align:start;font-size:13px;letter-spacing:-.01em;font-weight:600;line-height:1.15;box-shadow:var(--sh);transition:transform .12s}
+.cat i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.cat span{display:flex;flex-direction:column}
+.cat small{font-size:11.5px;font-weight:500;color:var(--mut)}
+.cat:active,.cat.hit{transform:scale(.95);background:var(--c);color:#fff}
+.cat:active small,.cat.hit small{color:#fff}
+.cat.hit i{background:#fff}
+.cat.done i{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--c)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pad button{height:50px;border-radius:12px;background:var(--card);font-size:24px;font-weight:600;box-shadow:var(--sh);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.pad button:active{background:var(--key)}
+.pad svg{width:26px;height:26px;vertical-align:middle}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media(max-height:760px){.hv{font-size:28px}.amt{font-size:38px}.pad button{height:44px}.cat{min-height:42px}#v-add.on{gap:7px}}
+@media(max-height:660px){.figs{display:none}}
+
+/* ---------- Ανάλυση ---------- */
+.pnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pnav b{font-size:17px}
+.pnav button{width:44px;height:44px;border-radius:22px;background:var(--card);font-size:22px;box-shadow:var(--sh)}
+.pnav button:disabled{opacity:.3}
+.head{font-size:26px;line-height:1.15;font-weight:700;margin:4px 0 14px;letter-spacing:-.01em}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(min-width:560px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.k{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--sh)}
+.k span{display:block;font-size:13px;color:var(--mut)}
+.k b{font-size:21px;line-height:1.2;white-space:nowrap}
+.k small{display:block;font-size:12px;color:var(--mut)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card p{color:var(--mut);font-size:15px}
+.sub{font-size:13px;color:var(--mut);margin-top:-6px;margin-bottom:12px}
+.track{height:12px;border-radius:6px;background:var(--key);overflow:hidden;position:relative}
+.track u{display:block;height:100%;border-radius:6px}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;width:100%;text-align:start;padding:9px 0;border-top:1px solid var(--line)}
+.crow:first-child{border-top:0}
+.crow i{width:12px;height:12px;border-radius:50%}
+.crow span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow b{white-space:nowrap}
+.crow em{font-style:normal;color:var(--mut);font-size:13px;margin-inline-start:6px}
+.crow .track{grid-column:2/4;height:6px}
+.mbars{display:flex;align-items:flex-end;gap:6px;height:160px}
+.mbars>button{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.mbars u{display:block;width:100%;max-width:26px;border-radius:3px 3px 0 0;background:var(--red);min-height:2px}
+.mbars u.z{background:var(--line)}
+.mbars small{font-size:10.5px;color:var(--mut);white-space:nowrap;letter-spacing:-.03em}
+.mbars small.p{color:var(--grn)}
+.mbars .sel u{outline:2px solid var(--ink);outline-offset:1px}
+.axis{display:flex;gap:6px;font-size:11px;color:var(--mut);margin-top:4px;letter-spacing:-.02em}
+.axis span{flex:1;text-align:center;white-space:nowrap}
+.scroll{overflow-x:auto;margin:0 -16px;padding:0 16px}
+table{border-collapse:collapse;font-size:13.5px;width:max-content;min-width:100%}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+th:first-child,td:first-child{text-align:start;position:sticky;left:0;background:var(--card)}
+th{font-weight:600;color:var(--mut);font-size:12.5px;vertical-align:bottom}
+tbody tr{cursor:pointer}
+tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+td small{display:block;color:var(--mut);font-size:12px}
+.empty{text-align:center;padding:40px 12px}
+.empty h2{font-size:22px}
+.empty p{color:var(--mut)}
+
+/* ---------- Κινήσεις ---------- */
+.search{width:100%;height:46px;border:0;border-radius:12px;background:var(--card);padding:0 14px;font-size:16px;box-shadow:var(--sh)}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.fchips button{height:36px;padding:0 14px;border-radius:18px;background:var(--card);font-size:14px;font-weight:600;box-shadow:var(--sh)}
+.fchips button.on{background:var(--ink);color:var(--bg)}
+.day{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);padding:14px 4px 6px;font-weight:600}
+.list{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+.tx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;padding:11px 14px;border-top:1px solid var(--line);min-height:52px}
+.tx:first-child{border-top:0}
+.tx i{width:12px;height:12px;border-radius:50%}
+.tx span{display:flex;flex-direction:column;line-height:1.25}
+.tx b{font-weight:600}
+.tx small{color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx em{font-style:normal;font-weight:700;white-space:nowrap}
+
+/* ---------- Ρυθμίσεις ---------- */
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.srow small{display:block;color:var(--mut);font-size:13px}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;background:var(--key);font-weight:600;font-size:15px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.dng{background:var(--red);color:#fff}
+.btn.full{width:100%;margin-top:8px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mgrid button{min-height:46px;border-radius:12px;background:var(--key);font-weight:600;font-size:15px;position:relative}
+.mgrid button.on{background:var(--ink);color:var(--bg)}
+.mgrid button.has::after{content:"";position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+.fld{display:block;font-size:13px;color:var(--mut);margin-bottom:12px}
+.fld input,.fld select{display:block;width:100%;height:46px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink)}
+.priv{display:flex;gap:10px;align-items:flex-start}
+.priv svg{flex:none;width:22px;height:22px;color:var(--grn);margin-top:2px}
+
+/* ---------- Πλοήγηση, φύλλα, toast ---------- */
+#nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#nav button{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut)}
+#nav button.on{color:var(--ink)}
+#nav button.on svg{color:var(--red)}
+#nav svg{width:24px;height:24px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#ov.on{display:flex}
+.sh{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:90dvh;overflow-y:auto;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30;width:max-content;max-width:calc(100% - 32px);font-size:15px;font-weight:600}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast:not(:has(button)){padding:12px 16px}
+#toast button{min-height:40px;padding:0 14px;border-radius:10px;background:var(--red);color:#fff;font-weight:700}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+#lock[hidden]{display:none}
+.lk{width:100%;max-width:320px;text-align:center}
+.lk h1{margin-bottom:4px}
+.lk p{color:var(--mut)}
+.dots{display:flex;justify-content:center;gap:14px;height:22px;margin:18px 0 26px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
+.dots i.f{background:var(--ink)}
+.lnk{margin-top:18px;color:var(--mut);text-decoration:underline;font-size:14px;min-height:44px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="v-add" class="view on" aria-label="Καταγραφή">
+  <div class="hero" id="hero">
+    <div class="hh" id="hH"></div>
+    <div class="hv" id="hV" aria-live="polite"></div>
+    <div class="hs" id="hS"></div>
+    <div class="cov" id="cov" role="img"><u class="e" id="covE"></u><u class="s" id="covS"></u></div>
+    <div class="cleg" id="cleg"></div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="amt" id="amt" aria-live="polite"><span id="amtV">0</span> <small id="amtU">€</small></div>
+  <div class="meta"><button class="pill" id="monBtn" aria-label="Μήνας πληρωμής"></button><input id="note" placeholder="Σημείωση (προαιρετικά)" maxlength="80" autocomplete="off" aria-label="Σημείωση"></div>
+  <div class="cats" id="cats" aria-label="Κατηγορίες: πάτα για αποθήκευση"></div>
+  <div class="pad" id="pad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k=",">,</button><button data-k="0">0</button>
+    <button data-k="del" aria-label="Σβήσιμο (κράτα πατημένο για καθάρισμα)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H8l-6 7 6 7h13z"/><path d="m11 9 6 6m0-6-6 6"/></svg></button>
+  </div>
+</section>
+
+<section id="v-ana" class="view" aria-label="Ανάλυση">
+  <div class="pnav"><button id="anaPrev" aria-label="Προηγούμενο έτος">‹</button><b id="anaLbl"></b><button id="anaNext" aria-label="Επόμενο έτος">›</button></div>
+  <div id="anaBody"></div>
+</section>
+
+<section id="v-hist" class="view" aria-label="Κινήσεις">
+  <h1>Κινήσεις</h1>
+  <input class="search" id="q" type="search" placeholder="Αναζήτηση κατηγορίας, σημείωσης, ποσού" autocomplete="off">
+  <div class="fchips" id="hf"></div>
+  <div id="hlist"></div>
+</section>
+
+<section id="v-set" class="view" aria-label="Ρυθμίσεις">
+  <h1>Ρυθμίσεις</h1>
+  <div class="card">
+    <h2>Ιδιωτικότητα</h2>
+    <div class="priv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+    <p>Τα στοιχεία σας αποθηκεύονται μόνο σε αυτή τη συσκευή. Η εφαρμογή δεν έχει λογαριασμό, διαφημίσεις ή στατιστικά χρήσης, και απαγορεύει ρητά κάθε σύνδεση στο διαδίκτυο.</p></div>
+    <div class="srow" style="margin-top:8px"><span>Κλείδωμα με PIN<small id="pinSt"></small></span><button class="btn" id="pinBtn"></button></div>
+    <button class="btn full" id="lockNow" hidden>Κλείδωμα τώρα</button>
+  </div>
+  <div class="card">
+    <h2>Αντίγραφο ασφαλείας</h2>
+    <p>Τα δεδομένα μένουν στην εφαρμογή και στις ενημερώσεις της. Χάνονται μόνο αν αλλάξετε κινητό ή καθαρίσετε τα δεδομένα του browser: κρατάτε πότε πότε ένα αντίγραφο. Το αρχείο δεν είναι κρυπτογραφημένο.</p>
+    <div class="row2"><button class="btn" id="expJ">Εξαγωγή</button><button class="btn" id="impJ">Επαναφορά</button></div>
+    <button class="btn full" id="expC">Όλες οι κινήσεις σε CSV για Excel</button>
+    <input type="file" id="impF" accept=".json,application/json" hidden>
+  </div>
+  <div class="card">
+    <h2>Δεδομένα</h2>
+    <p id="cnt"></p>
+    <button class="btn full" data-act="sample">Φόρτωση δοκιμαστικών δεδομένων</button>
+    <button class="btn full" id="rmSample" hidden>Αφαίρεση δοκιμαστικών δεδομένων</button>
+    <button class="btn full dng" id="wipe">Διαγραφή όλων</button>
+  </div>
+</section>
+
+<nav id="nav">
+  <button data-v="add" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Καταγραφή</button>
+  <button data-v="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ανάλυση</button>
+  <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Κινήσεις</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ρυθμίσεις</button>
+</nav>
+
+<div id="ov"></div>
+<div id="toast" role="status"></div>
+
+<div id="lock" hidden>
+  <div class="lk">
+    <h1>ΕΟΠΥΥ</h1>
+    <p id="lkMsg">Βάλτε το PIN σας</p>
+    <div class="dots" id="dots"></div>
+    <div class="pad" id="lpad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="del" aria-label="Σβήσιμο">⌫</button><button data-k="0">0</button><button data-k="ok" aria-label="Ξεκλείδωμα">✓</button>
+    </div>
+    <button class="lnk" id="forgot">Ξέχασα το PIN</button>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* Κατηγορίες. eopyy: η πληρωμή (μία τον μήνα), refs: πλήθος παραπεμπτικών (μία τον μήνα), οι υπόλοιπες έξοδα. */
+const CATS=[['eopyy','Πληρωμή ΕΟΠΥΥ','#0a7f50'],['refs','Παραπεμπτικά','#6f8796'],
+  ['misth','Μισθοδοσίες','#3a7bd5'],['ergod','Εργοδοτικές εισφορές','#5b4bc4'],['revma','Ρεύμα','#d9a400'],
+  ['til','Τηλέφωνο','#2a9d8f'],['tebe','ΤΕΒΕ','#c2477f'],['anal','Αναλώσιμα','#f08a24'],['loipa','Λοιπά','#a3adb5']];
+const CM={};CATS.forEach(([id,n,c],i)=>CM[id]={id,n,c,i});
+const cat=id=>CM[id]||CM.loipa;
+const EXP=CATS.slice(2).map(c=>c[0]);
+const isExp=c=>EXP.includes(c), ONE=c=>c==='eopyy'||c==='refs';
+const MON=['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+const MACC=['Ιανουάριο','Φεβρουάριο','Μάρτιο','Απρίλιο','Μάιο','Ιούνιο','Ιούλιο','Αύγουστο','Σεπτέμβριο','Οκτώβριο','Νοέμβριο','Δεκέμβριο'];
+const MGEN=['Ιανουαρίου','Φεβρουαρίου','Μαρτίου','Απριλίου','Μαΐου','Ιουνίου','Ιουλίου','Αυγούστου','Σεπτεμβρίου','Οκτωβρίου','Νοεμβρίου','Δεκεμβρίου'];
+const MSH=['Ιαν','Φεβ','Μάρ','Απρ','Μάι','Ιούν','Ιούλ','Αύγ','Σεπ','Οκτ','Νοέ','Δεκ'];
+
+const nf=new Intl.NumberFormat('el-GR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf0=new Intl.NumberFormat('el-GR',{maximumFractionDigits:0});
+const eur=c=>nf.format(Math.round(c)/100)+' €', eur0=c=>nf0.format(Math.round(c/100))+' €';
+const kfmt=c=>{const v=c/100;return v>=1000?String(Math.round(v/100)/10).replace('.',',')+'K':nf0.format(Math.round(v))};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const parseCents=s=>{s=String(s||'').replace(/\s|€/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const v=Math.round(parseFloat(s)*100);return v>0&&isFinite(v)?v:0};
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* Μήνες: κλειδί "2026-12". Η πληρωμή του Δεκεμβρίου αφορά παραπεμπτικά του Σεπτεμβρίου (3 μήνες πριν). */
+const LAG=3;
+const mk=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
+const mp=k=>{const [y,m]=k.split('-').map(Number);return {y,m:m-1}};
+const madd=(k,n)=>{const {y,m}=mp(k),d=new Date(y,m+n,1);return mk(d.getFullYear(),d.getMonth())};
+const nowK=()=>{const n=new Date();return mk(n.getFullYear(),n.getMonth())};
+const mName=k=>{const {y,m}=mp(k);return MON[m]+' '+y};
+const refK=k=>madd(k,-LAG);
+const refGen=(k,withYear)=>{const r=mp(refK(k)),{y}=mp(k);return MGEN[r.m]+(withYear||r.y!==y?' '+r.y:'')};
+
+/* ---------- Αποθήκευση (μόνο τοπικά, με προαιρετική κρυπτογράφηση AES-GCM) ---------- */
+const K='eopyy.data', KE='eopyy.enc';
+let S={x:[]}, key=null, locked=false;
+const hasCrypto=!!(window.crypto&&crypto.subtle);
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>localStorage.setItem(k,v),del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+async function derive(pin,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function persist(){
+  if(locked)return;
+  try{
+    const json=JSON.stringify(S);
+    if(key){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(json)));
+      const e=JSON.parse(store.get(KE)||'{}');e.iv=b64(iv);e.ct=b64(ct);
+      store.set(KE,JSON.stringify(e));store.del(K);
+    }else store.set(K,json);
+  }catch(e){toast('Η αποθήκευση απέτυχε σε αυτή τη συσκευή')}
+}
+let chain=Promise.resolve();
+const save=()=>(chain=chain.then(persist));
+async function setPin(pin){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const k=await derive(pin,salt);
+  store.set(KE,JSON.stringify({salt:b64(salt)}));
+  key=k;await save();
+}
+async function removePin(){key=null;await save();store.del(KE)}
+async function unlock(pin){
+  const e=JSON.parse(store.get(KE));
+  const k=await derive(pin,ub64(e.salt));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(e.iv)},k,ub64(e.ct));
+  S=Object.assign({x:[]},JSON.parse(new TextDecoder().decode(pt)));
+  key=k;locked=false;
+}
+
+/* ---------- Υπολογισμοί ---------- */
+// Όλα τα ποσά σε λεπτά. Το πλήθος παραπεμπτικών αποθηκεύεται ως ακέραιος στο ίδιο πεδίο a.
+function calc(k){
+  const xs=S.x.filter(x=>x.k===k),byC={};let exp=0,e=null,r=null;
+  for(const x of xs){
+    if(x.c==='eopyy')e=(e||0)+x.a;
+    else if(x.c==='refs')r=(r||0)+x.a;
+    else{exp+=x.a;byC[x.c]=(byC[x.c]||0)+x.a}
+  }
+  const has=xs.length>0;
+  const short=Math.max(0,exp-(e||0));                 // να συμπληρώσετε
+  const plus=e!=null?Math.max(0,e-exp):0;              // περισσεύουν
+  const per=e!=null&&r>0?e/r:null;                     // ανά παραπεμπτικό
+  return {k,has,n:xs.length,e,r,exp,byC,short,plus,per};
+}
+function yearCalc(y){
+  const ms=MON.map((_,i)=>calc(mk(y,i)));
+  const sum=f=>ms.reduce((a,m)=>a+(m[f]||0),0);
+  const both=ms.filter(m=>m.e!=null&&m.r>0),be=both.reduce((a,m)=>a+m.e,0),br=both.reduce((a,m)=>a+m.r,0);
+  const byC={};for(const m of ms)for(const c in m.byC)byC[c]=(byC[c]||0)+m.byC[c];
+  return {y,ms,e:sum('e'),exp:sum('exp'),short:sum('short'),plus:sum('plus'),r:sum('r'),per:br?be/br:null,byC,active:ms.filter(m=>m.has)};
+}
+
+/* ---------- Γενικά UI ---------- */
+let tT;
+function toast(msg,act,fn){
+  const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(act?'<button>'+esc(act)+'</button>':'');
+  if(act)t.querySelector('button').onclick=()=>{fn();t.classList.remove('on')};
+  t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),act?5000:2400);
+}
+function sheet(html,mount){const o=$('#ov');o.innerHTML='<div class="sh" role="dialog" aria-modal="true">'+html+'</div>';o.classList.add('on');if(mount)mount(o.firstChild)}
+function closeSheet(){const o=$('#ov');o.classList.remove('on');o.innerHTML=''}
+$('#ov').onclick=e=>{if(e.target.id==='ov')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function ask(msg,yes,fn,danger,extra){
+  sheet('<h3>'+esc(msg)+'</h3>'+(extra?'<p style="color:var(--mut)">'+esc(extra)+'</p>':'')+'<div class="row2"><button class="btn" id="aN">Άκυρο</button><button class="btn '+(danger?'dng':'pri')+'" id="aY">'+esc(yes)+'</button></div>',
+    el=>{el.querySelector('#aN').onclick=closeSheet;el.querySelector('#aY').onclick=()=>{closeSheet();fn()}});
+}
+const shake=el=>{el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');vib([20,40,20])};
+const fmtA=x=>x.c==='refs'?nf0.format(x.a)+' παραπ.':(x.c==='eopyy'?'+':'−')+eur(x.a);
+
+let view='add';
+function show(v){
+  view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  render();window.scrollTo(0,0);
+}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+function render(){({add:renderAdd,ana:renderAna,hist:renderHist,set:renderSet})[view]()}
+
+/* ---------- Καταγραφή ---------- */
+const ui={amt:'',k:nowK()};
+function renderAdd(){
+  const k=ui.k,c=calc(k),{m}=mp(k),mn=MON[m];
+  const hH=$('#hH'),hV=$('#hV'),hS=$('#hS');
+  if(!c.has){hH.textContent=mn+' · χωρίς καταχωρήσεις';hV.textContent='0,00 €';hV.className='hv';hS.textContent='Γράψτε ποσό και πατήστε κατηγορία'}
+  else if(c.short>0){hH.textContent=mn+' · να συμπληρώσετε';hV.textContent=eur(c.short);hV.className='hv neg';hS.textContent=c.e==null?'Δεν έχει περαστεί ακόμη η πληρωμή ΕΟΠΥΥ':'Τα έξοδα ξεπερνούν την πληρωμή ΕΟΠΥΥ'}
+  else{hH.textContent=mn+' · περισσεύουν';hV.textContent=eur(c.plus);hV.className='hv pos';hS.textContent=c.exp?'Ο ΕΟΠΥΥ καλύπτει όλα τα έξοδα':'Δεν έχουν περαστεί ακόμη έξοδα'}
+  // Μπάρα κάλυψης: όλο το μήκος είναι τα έξοδα. Πράσινο ό,τι καλύπτει ο ΕΟΠΥΥ, κόκκινο ό,τι βάζετε εσείς.
+  const cov=c.exp?Math.min(c.e||0,c.exp)/c.exp:(c.e?1:0),own=c.exp?c.short/c.exp:0;
+  $('#covE').style.width=cov*100+'%';$('#covS').style.width=own*100+'%';
+  $('#cov').setAttribute('aria-label','Κάλυψη εξόδων: ΕΟΠΥΥ '+Math.round(cov*100)+'%, από εσάς '+Math.round(own*100)+'%');
+  $('#cleg').innerHTML='<span><i style="background:var(--grn)"></i>ΕΟΠΥΥ <b>'+Math.round(cov*100)+'%</b></span><span><i style="background:var(--red)"></i>Από εσάς <b>'+Math.round(own*100)+'%</b>'+(own?' · '+eur(c.short):'')+'</span>';
+  $('#figs').innerHTML='<div><span>ΕΟΠΥΥ</span><b class="pos">'+(c.e!=null?eur(c.e):'–')+'</b></div><div><span>Έξοδα</span><b>'+eur(c.exp)+'</b></div><div><span>Ανά παραπ. '+esc(MSH[mp(refK(k)).m])+'</span><b>'+(c.per!=null?eur(c.per):'–')+'</b></div>';
+  $('#amtV').textContent=ui.amt||'0';
+  $('#monBtn').textContent=MSH[m]+' '+mp(k).y+' ▾';
+  $('#cats').innerHTML=CATS.map(([id,n,col])=>{
+    const done=(id==='eopyy'&&c.e!=null)||(id==='refs'&&c.r!=null);
+    const sub=id==='refs'?'<small>'+esc(refGen(k))+(c.r!=null?' · '+nf0.format(c.r):'')+'</small>':id==='eopyy'?'<small>καθαρό ποσό</small>':'';
+    return '<button class="cat'+(done?' done':'')+'" data-c="'+id+'" style="--c:'+col+'"><i></i><span>'+(id==='refs'?'Παραπεμ&shy;πτικά':esc(n).replace('Εργοδοτικές','Εργοδο&shy;τικές'))+sub+'</span></button>'}).join('');
+}
+$('#pad').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const k=b.dataset.k;let a=ui.amt;
+  if(k==='del')a=a.slice(0,-1);
+  else if(k===','){if(!a.includes(','))a=(a||'0')+','}
+  else{const p=a.split(',');if(p.length>1){if(p[1].length<2)a+=k}else if(p[0].length<7)a=(a==='0'?'':a)+k}
+  ui.amt=a;$('#amtV').textContent=a||'0';vib(4);
+};
+{let hold;const del=$('#pad [data-k=del]');
+ del.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{ui.amt='';$('#amtV').textContent='0';vib(20)},500)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>del.addEventListener(ev,()=>clearTimeout(hold)));}
+document.addEventListener('keydown',e=>{
+  if(view!=='add'||$('#ov').classList.contains('on')||!$('#lock').hidden||e.target.tagName==='INPUT')return;
+  const k=/^[0-9]$/.test(e.key)?e.key:(e.key===','||e.key==='.')?',':e.key==='Backspace'?'del':null;
+  if(k){const b=$('#pad [data-k="'+k+'"]');b&&b.click()}
+});
+function flash(c){const nb=$('#cats [data-c="'+c+'"]');if(nb){nb.classList.add('hit');setTimeout(()=>nb.classList.remove('hit'),350)}}
+$('#cats').onclick=e=>{
+  const b=e.target.closest('.cat');if(!b)return;
+  const c=b.dataset.c,note=$('#note').value.trim(),k=ui.k;
+  let a=parseCents(ui.amt);
+  if(!a){shake($('#amt'));toast(c==='refs'?'Γράψτε πρώτα το πλήθος':'Γράψτε πρώτα το ποσό');return}
+  if(c==='refs'){if(a%100){shake($('#amt'));toast('Το πλήθος είναι ακέραιος αριθμός');return}a/=100}
+  if(c==='loipa'&&!note){shake($('#note'));$('#note').focus();toast('Γράψτε στη σημείωση τι είναι');return}
+  const done=()=>{ui.amt='';$('#note').value='';vib(15);renderAdd();flash(c)};
+  const old=ONE(c)&&S.x.find(x=>x.k===k&&x.c===c);
+  if(old){
+    const what=c==='eopyy'?'Πληρωμή ΕΟΠΥΥ':'Παραπεμπτικά '+refGen(k);
+    const val=x=>c==='refs'?nf0.format(x):eur(x);
+    ask('Αντικατάσταση;','Αντικατάσταση',()=>{const prev={a:old.a,n:old.n};old.a=a;if(note)old.n=note;old.ts=Date.now();save();done();
+      toast(what+': '+val(a),'Αναίρεση',()=>{Object.assign(old,prev);save();render()})},false,
+      what+' για '+MACC[mp(k).m]+' '+mp(k).y+': υπάρχει ήδη '+val(old.a)+'. Να γίνει '+val(a)+';');
+    return;
+  }
+  const x={id:uid(),k,c,a,n:note,ts:Date.now()};
+  S.x.push(x);save();done();
+  toast(fmtA(x)+' · '+cat(c).n,'Αναίρεση',()=>{S.x=S.x.filter(y=>y.id!==x.id);save();render()});
+};
+function pickMonth(cur,fn){
+  let y=mp(cur).y;
+  const draw=el=>{
+    el.querySelector('#pmY').textContent=y;
+    el.querySelector('#pmG').innerHTML=MSH.map((n,i)=>{const k=mk(y,i);return '<button data-k="'+k+'" class="'+(k===cur?'on ':'')+(S.x.some(x=>x.k===k)?'has':'')+'">'+n+'</button>'}).join('');
+  };
+  sheet('<h3>Μήνας πληρωμής</h3><div class="pnav"><button id="pmP" aria-label="Προηγούμενο έτος">‹</button><b id="pmY"></b><button id="pmN" aria-label="Επόμενο έτος">›</button></div><div class="mgrid" id="pmG"></div><p class="sub" style="margin:0">Η πληρωμή κάθε μήνα αφορά τα παραπεμπτικά τριών μηνών πριν.</p>',el=>{
+    draw(el);
+    el.querySelector('#pmP').onclick=()=>{y--;draw(el)};el.querySelector('#pmN').onclick=()=>{y++;draw(el)};
+    el.querySelector('#pmG').onclick=e=>{const b=e.target.closest('[data-k]');if(b){closeSheet();fn(b.dataset.k)}};
+  });
+}
+$('#monBtn').onclick=()=>pickMonth(ui.k,k=>{ui.k=k;renderAdd()});
+
+/* ---------- Επεξεργασία κίνησης ---------- */
+function edit(id){
+  const x=S.x.find(y=>y.id===id);if(!x)return;
+  sheet('<h3>Επεξεργασία</h3>'+
+    '<label class="fld">Κατηγορία<select id="eC">'+CATS.map(c=>'<option value="'+c[0]+'"'+(c[0]===x.c?' selected':'')+'>'+esc(c[1])+'</option>').join('')+'</select></label>'+
+    '<label class="fld"><span id="eAL"></span><input id="eA" inputmode="decimal" autocomplete="off" value="'+(x.c==='refs'?x.a:nf.format(x.a/100))+'"></label>'+
+    '<label class="fld">Μήνας πληρωμής<input type="month" id="eM" value="'+esc(x.k)+'"></label>'+
+    '<label class="fld"><span id="eNL"></span><input id="eN" maxlength="80" autocomplete="off" value="'+esc(x.n||'')+'"></label>'+
+    '<div class="row2"><button class="btn dng" id="eDel">Διαγραφή</button><button class="btn pri" id="eOk">Αποθήκευση</button></div>',el=>{
+    const sel=el.querySelector('#eC'),mon=el.querySelector('#eM');
+    const lab=()=>{const c=sel.value,k=/^\d{4}-\d\d$/.test(mon.value)?mon.value:x.k;
+      el.querySelector('#eAL').textContent=c==='refs'?'Πλήθος παραπεμπτικών '+refGen(k,true):'Ποσό σε €';
+      el.querySelector('#eNL').textContent=c==='loipa'?'Τι είναι (υποχρεωτικό)':'Σημείωση'};
+    lab();sel.onchange=lab;mon.onchange=lab;
+    el.querySelector('#eOk').onclick=()=>{
+      const c=sel.value,n=el.querySelector('#eN').value.trim(),k=mon.value;
+      if(!/^\d{4}-\d\d$/.test(k)){shake(mon);toast('Διαλέξτε μήνα');return}
+      let a=parseCents(el.querySelector('#eA').value);
+      if(c==='refs')a=a%100?0:a/100;
+      if(!a){shake(el.querySelector('#eA'));toast(c==='refs'?'Το πλήθος είναι ακέραιος αριθμός':'Γράψτε ποσό');return}
+      if(c==='loipa'&&!n){shake(el.querySelector('#eN'));toast('Γράψτε τι είναι');return}
+      if(ONE(c)&&S.x.some(y=>y!==x&&y.k===k&&y.c===c)){shake(sel);toast('Υπάρχει ήδη '+(c==='refs'?'πλήθος παραπεμπτικών':'πληρωμή ΕΟΠΥΥ')+' για '+MACC[mp(k).m]);return}
+      Object.assign(x,{c,a,k,n});
+      save();closeSheet();render();toast('Αποθηκεύτηκε');
+    };
+    el.querySelector('#eDel').onclick=()=>{
+      const i=S.x.indexOf(x);S.x.splice(i,1);save();closeSheet();render();
+      toast('Διαγράφηκε','Αναίρεση',()=>{S.x.splice(i,0,x);save();render()});
+    };
+  });
+}
+
+/* ---------- Ανάλυση ---------- */
+const ana={y:new Date().getFullYear(),sel:null};
+const years=()=>{const ys=S.x.map(x=>mp(x.k).y);return {min:Math.min(new Date().getFullYear(),...ys),max:Math.max(new Date().getFullYear(),...ys)}};
+$('#anaPrev').onclick=()=>{ana.y--;renderAna()};
+$('#anaNext').onclick=()=>{ana.y++;renderAna()};
+
+function renderAna(){
+  const yr=years();ana.y=Math.min(Math.max(ana.y,yr.min),yr.max);
+  const Y=yearCalc(ana.y),body=$('#anaBody');
+  $('#anaLbl').textContent='Έτος '+ana.y;$('#anaPrev').disabled=ana.y<=yr.min;$('#anaNext').disabled=ana.y>=yr.max;
+  if(!S.x.length){body.innerHTML='<div class="empty"><h2>Δεν υπάρχουν ακόμη καταχωρήσεις</h2><p>Περάστε την πληρωμή ΕΟΠΥΥ και τα έξοδα του μήνα, ή δείτε πώς μοιάζει η ανάλυση με δοκιμαστικά δεδομένα.</p><button class="btn pri" data-act="sample">Δοκιμαστικά δεδομένα</button></div>';return}
+  if(!Y.active.length){body.innerHTML='<div class="empty"><h2>Καμία καταχώρηση το '+ana.y+'</h2></div>';return}
+  let h='';
+  h+='<div class="head">'+(Y.short?'Το '+ana.y+' συμπληρώσατε '+eur0(Y.short)+' από την τσέπη σας':'Το '+ana.y+' ο ΕΟΠΥΥ κάλυψε όλα τα έξοδα')+'</div>';
+  h+='<div class="kpis"><div class="k"><span>ΕΟΠΥΥ έτους</span><b class="pos">'+eur(Y.e)+'</b></div><div class="k"><span>Έξοδα έτους</span><b>'+eur(Y.exp)+'</b></div>'+
+    '<div class="k"><span>Συμπληρώσατε</span><b class="neg">'+eur(Y.short)+'</b>'+(Y.plus?'<small>Περίσσεψαν '+eur(Y.plus)+'</small>':'')+'</div>'+
+    '<div class="k"><span>Μ.ό. ανά παραπεμπτικό</span><b>'+(Y.per!=null?eur(Y.per):'–')+'</b><small>'+nf0.format(Y.r)+' παραπεμπτικά</small></div></div>';
+
+  // Ραβδόγραμμα: συμπλήρωση κάθε μήνα
+  const mx=Math.max(1,...Y.ms.map(m=>m.short)),nk=nowK();
+  const bars=Y.ms.map((m,i)=>{const lab=!m.has?'':m.short?kfmt(m.short):'+'+kfmt(m.plus);
+    return '<button data-k="'+m.k+'" class="'+(m.k===nk?'sel':'')+'" aria-label="'+MON[i]+': '+(m.has?(m.short?'συμπλήρωση '+eur(m.short):'περίσσεψαν '+eur(m.plus)):'χωρίς στοιχεία')+'"><small class="'+(m.short?'':'p')+'">'+lab+'</small><u class="'+(m.short?'':'z')+'" style="height:'+(m.short/mx*100*.82)+'%"></u></button>'}).join('');
+  const nShort=Y.ms.filter(m=>m.short>0).length,nPlus=Y.ms.filter(m=>m.has&&!m.short).length;
+  h+='<div class="card"><h2>Συμπλήρωση ανά μήνα</h2><div class="sub">'+nShort+(nShort===1?' μήνας':' μήνες')+' με συμπλήρωση'+(nPlus?' · '+nPlus+' χωρίς':'')+(nShort?' · μέσος όρος '+eur0(Y.short/nShort):'')+'</div><div class="mbars" id="mbars">'+bars+'</div><div class="axis">'+MSH.map(n=>'<span>'+n+'</span>').join('')+'</div></div>';
+
+  // Πίνακας ανά μήνα
+  const th='<tr><th>Μήνας πληρωμής</th><th>Παραπ. μήνα</th><th>ΕΟΠΥΥ</th><th>Πλήθος</th><th>Ανά παραπ.</th>'+EXP.map(c=>'<th>'+esc(cat(c).n.replace('Εργοδοτικές εισφορές','Εργοδοτικές'))+'</th>').join('')+'<th>Σύνολο εξόδων</th><th>Συμπλήρωση</th></tr>';
+  const sc=m=>m.short?'<span class="neg">'+eur(m.short)+'</span>':m.plus?'<span class="pos">+'+eur(m.plus)+'</span>':eur(0);
+  const tr=Y.active.map(m=>'<tr data-k="'+m.k+'"><td><b>'+MON[mp(m.k).m]+'</b></td><td>'+esc(refGen(m.k,true))+'</td><td>'+(m.e!=null?eur(m.e):'–')+'</td><td>'+(m.r!=null?nf0.format(m.r):'–')+'</td><td>'+(m.per!=null?eur(m.per):'–')+'</td>'+EXP.map(c=>'<td>'+(m.byC[c]?eur(m.byC[c]):'–')+'</td>').join('')+'<td><b>'+eur(m.exp)+'</b></td><td><b>'+sc(m)+'</b></td></tr>').join('');
+  const tf='<tr><td>Σύνολο</td><td></td><td>'+eur(Y.e)+'</td><td>'+nf0.format(Y.r)+'</td><td>'+(Y.per!=null?eur(Y.per):'–')+'</td>'+EXP.map(c=>'<td>'+eur(Y.byC[c]||0)+'</td>').join('')+'<td>'+eur(Y.exp)+'</td><td class="neg">'+eur(Y.short)+'</td></tr>';
+  h+='<div class="card"><h2>Ανά μήνα</h2><div class="sub">Σύρετε δεξιά για όλες τις στήλες. Πατήστε έναν μήνα για τις κινήσεις του.</div><div class="scroll"><table id="tbl"><thead>'+th+'</thead><tbody>'+tr+'</tbody><tfoot>'+tf+'</tfoot></table></div>'+
+    '<button class="btn full" id="expY">Εξαγωγή '+ana.y+' σε CSV για Excel</button></div>';
+
+  // Έξοδα ανά κατηγορία
+  const arr=Object.entries(Y.byC).sort((a,b)=>b[1]-a[1]);
+  if(arr.length){const top=arr[0][1];
+    h+='<div class="card"><h2>Έξοδα ανά κατηγορία</h2><div class="sub">Σύνολο '+eur(Y.exp)+' · μέσος όρος '+eur0(Y.exp/Y.active.length)+' τον μήνα</div>'+
+      arr.map(([c,v])=>'<button class="crow" data-cat="'+c+'"><i style="background:'+cat(c).c+'"></i><span>'+esc(cat(c).n)+'</span><b>'+eur(v)+'<em>'+Math.round(v/Y.exp*100)+'%</em></b><div class="track"><u style="width:'+(v/top*100)+'%;background:'+cat(c).c+'"></u></div></button>').join('')+'</div>';
+  }
+  body.innerHTML=h;
+}
+$('#anaBody').onclick=e=>{
+  if(e.target.id==='expY')return exportYear(ana.y);
+  const m=e.target.closest('[data-k]');if(m){hist.k=m.dataset.k;hist.cat='';hist.y=null;hist.q='';$('#q').value='';show('hist');return}
+  const b=e.target.closest('[data-cat]');if(b){hist.cat=b.dataset.cat;hist.y=ana.y;hist.k='';hist.q='';$('#q').value='';show('hist')}
+};
+
+/* ---------- Κινήσεις ---------- */
+const hist={q:'',t:'',cat:'',k:'',y:null};
+function renderHist(){
+  let a=S.x.slice();
+  if(hist.t==='e')a=a.filter(x=>isExp(x.c));else if(hist.t==='p')a=a.filter(x=>ONE(x.c));
+  if(hist.cat)a=a.filter(x=>x.c===hist.cat);
+  if(hist.y)a=a.filter(x=>mp(x.k).y===hist.y);
+  if(hist.k)a=a.filter(x=>x.k===hist.k);
+  if(hist.q){const q=norm(hist.q);a=a.filter(x=>norm(cat(x.c).n+' '+(x.n||'')+' '+(x.c==='refs'?x.a:nf.format(x.a/100))+' '+mName(x.k)).includes(q))}
+  a.sort((x,y)=>y.k.localeCompare(x.k)||cat(x.c).i-cat(y.c).i||y.ts-x.ts);
+  const any=hist.cat||hist.k;
+  let ch=[['','Όλες'],['e','Έξοδα'],['p','ΕΟΠΥΥ & παραπ.']].map(([v,l])=>'<button data-t="'+v+'" class="'+(hist.t===v&&!any?'on':'')+'">'+l+'</button>').join('');
+  if(hist.cat)ch+='<button class="on" data-clr="1">'+esc(cat(hist.cat).n)+(hist.y?' · '+hist.y:'')+' ✕</button>';
+  if(hist.k)ch+='<button class="on" data-clr="1">'+esc(mName(hist.k))+' ✕</button>';
+  $('#hf').innerHTML=ch;
+  if(!a.length){$('#hlist').innerHTML='<div class="empty"><p>'+(S.x.length?'Δεν βρέθηκαν κινήσεις.':'Δεν έχετε καταγράψει ακόμη τίποτα. Ξεκινήστε από την Καταγραφή.')+'</p></div>';return}
+  let out='',cur=null,buf='';
+  const flush=()=>{if(!cur)return;const c=calc(cur);out+='<div class="day"><span>'+esc(mName(cur))+'</span><span class="'+(c.short?'neg':'pos')+'">'+(c.short?'συμπλήρωση '+eur(c.short):'περισσεύουν '+eur(c.plus))+'</span></div><div class="list">'+buf+'</div>'};
+  for(const x of a){
+    if(x.k!==cur){flush();cur=x.k;buf=''}
+    const c=cat(x.c),sub=x.c==='refs'?refGen(x.k,true)+(x.n?' · '+x.n:''):x.n;
+    buf+='<button class="tx" data-id="'+esc(x.id)+'"><i style="background:'+c.c+'"></i><span><b>'+esc(c.n)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><em class="'+(x.c==='eopyy'?'pos':'')+'">'+fmtA(x)+'</em></button>';
+  }
+  flush();
+  $('#hlist').innerHTML=out;
+}
+$('#q').oninput=e=>{hist.q=e.target.value;renderHist()};
+$('#hf').onclick=e=>{const b=e.target.closest('button');if(!b)return;hist.cat='';hist.k='';hist.y=null;if(!b.dataset.clr)hist.t=b.dataset.t;renderHist()};
+$('#hlist').onclick=e=>{const b=e.target.closest('.tx');if(b)edit(b.dataset.id)};
+
+/* ---------- Εξαγωγή ---------- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const download=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+const cn=c=>c==null?'':nf.format(Math.round(c)/100).replace(/\./g,''); // 1234,56 για ελληνικό Excel
+const csv=rows=>'\ufeff'+rows.map(r=>r.join(';')).join('\r\n');
+function exportYear(y){
+  const Y=yearCalc(y);
+  const head=['Μήνας πληρωμής','Παραπεμπτικά μήνα','ΕΟΠΥΥ','Πλήθος παραπεμπτικών','Ανά παραπεμπτικό',...EXP.map(c=>cat(c).n),'Σύνολο εξόδων','Συμπλήρωση','Περίσσευμα','Λοιπά: σημειώσεις'];
+  const rows=Y.active.map(m=>[q(mName(m.k)),q(refGen(m.k,true)),cn(m.e),m.r??'',cn(m.per),...EXP.map(c=>cn(m.byC[c]||0)),cn(m.exp),cn(m.short),cn(m.plus),
+    q(S.x.filter(x=>x.k===m.k&&x.c==='loipa').map(x=>x.n+' '+cn(x.a)).join(', '))]);
+  rows.push([q('Σύνολο '+y),'',cn(Y.e),Y.r,cn(Y.per),...EXP.map(c=>cn(Y.byC[c]||0)),cn(Y.exp),cn(Y.short),cn(Y.plus),'']);
+  download('eopyy-'+y+'.csv',csv([head.map(q),...rows]),'text/csv');toast('Το CSV αποθηκεύτηκε στις Λήψεις');
+}
+
+/* ---------- Ρυθμίσεις ---------- */
+function renderSet(){
+  const pb=$('#pinBtn');
+  if(!hasCrypto){pb.textContent='Μη διαθέσιμο';pb.disabled=true;$('#pinSt').textContent='Χρειάζεται άνοιγμα από https'}
+  else{pb.textContent=key?'Απενεργοποίηση':'Ορισμός PIN';$('#pinSt').textContent=key?'Ενεργό · τα δεδομένα είναι κρυπτογραφημένα':'Ανενεργό'}
+  $('#lockNow').hidden=!key;
+  const ns=S.x.filter(x=>x.s).length,months=new Set(S.x.map(x=>x.k)).size;
+  $('#cnt').textContent=S.x.length+' καταχωρήσεις σε '+months+' μήνες, αποθηκευμένες στη συσκευή'+(ns?' (από αυτές '+ns+' δοκιμαστικές)':'')+'.';
+  $('#rmSample').hidden=!ns;
+}
+$('#pinBtn').onclick=()=>{
+  if(key){ask('Απενεργοποίηση PIN;','Απενεργοποίηση',async()=>{await removePin();renderSet();toast('Το PIN απενεργοποιήθηκε')},true,'Τα δεδομένα θα αποθηκεύονται χωρίς κρυπτογράφηση.');return}
+  sheet('<h3>Ορισμός PIN</h3><p style="color:var(--mut)">Τα δεδομένα θα κρυπτογραφούνται με το PIN σας. Αν το ξεχάσετε, δεν μπορούν να ανακτηθούν: κρατήστε και ένα αντίγραφο ασφαλείας.</p><label class="fld">PIN (4 έως 8 ψηφία)<input id="p1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label class="fld">Ξανά το PIN<input id="p2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><div class="row2"><button class="btn" id="pN">Άκυρο</button><button class="btn pri" id="pY">Ενεργοποίηση</button></div>',el=>{
+    el.querySelector('#p1').focus();
+    el.querySelector('#pN').onclick=closeSheet;
+    el.querySelector('#pY').onclick=async()=>{
+      const a=el.querySelector('#p1').value,b=el.querySelector('#p2').value;
+      if(!/^\d{4,8}$/.test(a)){shake(el.querySelector('#p1'));toast('Το PIN θέλει 4 έως 8 ψηφία');return}
+      if(a!==b){shake(el.querySelector('#p2'));toast('Τα PIN δεν ταιριάζουν');return}
+      el.querySelector('#pY').textContent='…';
+      await setPin(a);closeSheet();renderSet();toast('Το PIN ενεργοποιήθηκε');
+    };
+  });
+};
+$('#lockNow').onclick=()=>lockNow();
+$('#expJ').onclick=()=>{download('eopyy-'+today()+'.json',JSON.stringify({app:'eopyy',v:1,exported:new Date().toISOString(),...S},null,1),'application/json');toast('Το αντίγραφο αποθηκεύτηκε στις Λήψεις')};
+$('#expC').onclick=()=>{
+  const rows=[['Μήνας πληρωμής','Κατηγορία','Ποσό (€)','Πλήθος παραπεμπτικών','Παραπεμπτικά μήνα','Σημείωση'].map(q)].concat(S.x.slice().sort((a,b)=>a.k.localeCompare(b.k)||cat(a.c).i-cat(b.c).i).map(x=>[q(x.k),q(cat(x.c).n),x.c==='refs'?'':(isExp(x.c)?'-':'')+cn(x.a),x.c==='refs'?x.a:'',q(refGen(x.k,true)),q(x.n||'')]));
+  download('eopyy-kiniseis-'+today()+'.csv',csv(rows),'text/csv');toast('Το CSV αποθηκεύτηκε στις Λήψεις');
+};
+$('#impJ').onclick=()=>$('#impF').click();
+$('#impF').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    const xs=(d.x||[]).filter(x=>x&&typeof x.id==='string'&&CM[x.c]&&Number.isFinite(x.a)&&x.a>0&&/^\d{4}-\d\d$/.test(x.k)).map(x=>({id:x.id,k:x.k,c:x.c,a:Math.round(x.a),n:String(x.n||'').slice(0,80),ts:+x.ts||0,...(x.s?{s:1}:{})}));
+    if(!xs.length)throw 0;
+    const have=new Set(S.x.map(x=>x.id)),add=xs.filter(x=>!have.has(x.id)&&!(ONE(x.c)&&S.x.some(y=>y.k===x.k&&y.c===x.c)));
+    ask('Επαναφορά '+xs.length+' καταχωρήσεων;','Επαναφορά',()=>{S.x.push(...add);save();render();toast('Προστέθηκαν '+add.length+' καταχωρήσεις')},false,add.length===xs.length?'Θα προστεθούν στις υπάρχουσες.':'Οι '+(xs.length-add.length)+' υπάρχουν ήδη και θα παραλειφθούν.');
+  }catch(err){toast('Το αρχείο δεν είναι έγκυρο αντίγραφο')}
+};
+$('#wipe').onclick=()=>ask('Διαγραφή όλων των καταχωρήσεων;','Διαγραφή',()=>{S.x=[];save();render();toast('Όλα διαγράφηκαν')},true,'Δεν αναιρείται. Αν θέλετε, κάντε πρώτα εξαγωγή αντιγράφου.');
+$('#rmSample').onclick=()=>{S.x=S.x.filter(x=>!x.s);save();render();toast('Τα δοκιμαστικά αφαιρέθηκαν')};
+
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=sample]'))ask('Φόρτωση δοκιμαστικών δεδομένων 12 μηνών;','Φόρτωση',loadSample,false,'Σημαδεύονται ως δοκιμαστικά και αφαιρούνται με ένα κουμπί από τις Ρυθμίσεις. Μήνες που έχουν ήδη πληρωμή ή παραπεμπτικά δεν αλλάζουν.')});
+function loadSample(){
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const out=[],add=(k,c,a,n)=>out.push({id:uid()+out.length,k,c,a,n:n||'',ts:Date.now()+out.length,s:1});
+  for(let i=11;i>=0;i--){
+    const k=madd(nowK(),-i),has=c=>S.x.some(x=>x.k===k&&x.c===c);
+    const r=Math.round(330+rnd()*140);
+    if(!has('refs'))add(k,'refs',r);
+    if(!has('eopyy'))add(k,'eopyy',Math.round(r*(13.5+rnd()*1.5)*100));
+    add(k,'misth',Math.round(3150+rnd()*250)*100);add(k,'ergod',Math.round(1280+rnd()*120)*100);
+    add(k,'revma',Math.round(120+rnd()*110)*100+Math.round(rnd()*99));add(k,'til',Math.round(4590));
+    add(k,'tebe',Math.round(370*100));add(k,'anal',Math.round(60+rnd()*140)*100);
+    add(k,'loipa',Math.round(180*100),'Λογιστής');if(rnd()<.3)add(k,'loipa',Math.round(40+rnd()*200)*100,'Συντήρηση μηχανήματος');
+  }
+  S.x.push(...out);save();render();toast('Προστέθηκαν '+out.length+' δοκιμαστικές καταχωρήσεις');
+}
+
+/* ---------- Κλείδωμα ---------- */
+let pin='';
+const dots=()=>{$('#dots').innerHTML=Array.from({length:Math.max(4,pin.length)},(_,i)=>'<i class="'+(i<pin.length?'f':'')+'"></i>').join('')};
+function showLock(){pin='';dots();$('#lkMsg').textContent='Βάλτε το PIN σας';$('#lock').hidden=false}
+function lockNow(){locked=true;key=null;S={x:[]};closeSheet();show('add');showLock()}
+let busy=false;
+async function tryUnlock(){
+  if(busy||pin.length<4)return;busy=true;$('#lkMsg').textContent='Ξεκλείδωμα…';
+  try{await unlock(pin);$('#lock').hidden=true;render()}
+  catch(e){$('#lkMsg').textContent='Λάθος PIN';shake($('#dots'))}
+  pin='';dots();busy=false;
+}
+$('#lpad').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const k=b.dataset.k;
+  if(k==='del')pin=pin.slice(0,-1);else if(k==='ok')return tryUnlock();else if(pin.length<8)pin+=k;vib(4);dots()};
+document.addEventListener('keydown',e=>{if($('#lock').hidden)return;if(/^[0-9]$/.test(e.key)&&pin.length<8)pin+=e.key;else if(e.key==='Backspace')pin=pin.slice(0,-1);else if(e.key==='Enter')return tryUnlock();dots()});
+$('#forgot').onclick=()=>ask('Νέα αρχή χωρίς PIN;','Διαγραφή όλων',()=>{store.del(KE);store.del(K);S={x:[]};key=null;locked=false;$('#lock').hidden=true;render();toast('Τα δεδομένα διαγράφηκαν')},true,'Τα κρυπτογραφημένα δεδομένα δεν μπορούν να ανοίξουν χωρίς το PIN. Μπορείτε μετά να κάνετε επαναφορά από αντίγραφο ασφαλείας.');
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(key&&Date.now()-hidAt>60000)lockNow()});
+
+/* ---------- Εκκίνηση ---------- */
+if(store.get(KE)){locked=true;showLock()}
+else{try{const raw=store.get(K);if(raw)S=Object.assign({x:[]},JSON.parse(raw))}catch(e){}}
+try{localStorage.setItem('eopyy.t','1');localStorage.removeItem('eopyy.t')}catch(e){setTimeout(()=>toast('Ο browser δεν επιτρέπει αποθήκευση: τα δεδομένα θα χαθούν στο κλείσιμο'),400)}
+// Ζητά από τον browser να μη σβήσει ποτέ μόνος του τα δεδομένα (π.χ. όταν γεμίσει ο χώρος).
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
